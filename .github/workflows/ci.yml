@@ -24,7 +24,7 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - name: Build et tests
-        run: mvn -B -ntp clean verify
+        run: mvn -f roombook-api/pom.xml -B -ntp clean verify
       - name: Resume des tests
         if: always()
         shell: bash
@@ -47,7 +47,7 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - run: mvn -B -ntp clean verify
+      - run: mvn -f roombook-api/pom.xml -B -ntp clean verify
       - name: Couverture dans le resume
         run: |
           COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%%.1f", 100*c/(m+c)}' target/site/jacoco/jacoco.csv)
