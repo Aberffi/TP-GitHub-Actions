@@ -1,10 +1,12 @@
-name: CI RoomBook
+﻿name: CI RoomBook
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 jobs:
   build:
     name: Build (matrix)
@@ -37,6 +39,7 @@ jobs:
         with:
           name: rapports-${{ matrix.os }}-java${{ matrix.java }}
           path: roombook-api/target/surefire-reports/
+
   package:
     needs: build
     runs-on: ubuntu-latest
@@ -50,8 +53,12 @@ jobs:
       - run: mvn -f roombook-api/pom.xml -B -ntp clean verify
       - name: Couverture dans le resume
         run: |
-          COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%%.1f", 100*c/(m+c)}' roombook-api/target/site/jacoco/jacoco.csv)
-          echo "### Couverture des lignes: ${COUV} %%" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f roombook-api/target/site/jacoco/jacoco.csv ]; then
+            COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%.1f", 100*c/(m+c)}' roombook-api/target/site/jacoco/jacoco.csv)
+            echo "### Couverture des lignes: ${COUV} %" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Couverture des lignes: rapport jacoco.csv non trouve" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Publier le JAR
         uses: actions/upload-artifact@v4
         with:
@@ -62,6 +69,7 @@ jobs:
         with:
           name: couverture
           path: roombook-api/target/site/jacoco/
+
   deploy-recette:
     needs: package
     if: github.ref == 'refs/heads/main'
@@ -74,6 +82,7 @@ jobs:
           name: app
       - name: Lancer l'application
         run: java -jar roombook-api-1.0.0-SNAPSHOT.jar
+
   docker:
     needs: package
     if: github.ref == 'refs/heads/main'
@@ -94,11 +103,3 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/roombook-api:${{ github.sha }}
             ${{ vars.DOCKERHUB_USERNAME }}/roombook-api:latest
-- name: Couverture dans le resume
-        run: |
-          if [ -f roombook-api/target/site/jacoco/jacoco.csv ]; then
-            COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%.1f", 100*c/(m+c)}' roombook-api/target/site/jacoco/jacoco.csv)
-            echo "### Couverture des lignes: ${COUV} %" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "### Couverture des lignes: rapport jacoco.csv non trouve" >> "$GITHUB_STEP_SUMMARY"
-          fi
