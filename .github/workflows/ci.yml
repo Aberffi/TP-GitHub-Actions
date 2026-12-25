@@ -30,13 +30,13 @@ jobs:
         shell: bash
         run: |
           echo "## Resultats des tests" >> "$GITHUB_STEP_SUMMARY"
-          grep -h "Tests run" target/surefire-reports/*.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -h "Tests run" roombook-api/target/surefire-reports/*.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Conserver les rapports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapports-${{ matrix.os }}-java${{ matrix.java }}
-          path: target/surefire-reports/
+          path: roombook-api/target/surefire-reports/
   package:
     needs: build
     runs-on: ubuntu-latest
@@ -50,18 +50,18 @@ jobs:
       - run: mvn -f roombook-api/pom.xml -B -ntp clean verify
       - name: Couverture dans le resume
         run: |
-          COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%%.1f", 100*c/(m+c)}' target/site/jacoco/jacoco.csv)
+          COUV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "%%.1f", 100*c/(m+c)}' roombook-api/target/site/jacoco/jacoco.csv)
           echo "### Couverture des lignes: ${COUV} %%" >> "$GITHUB_STEP_SUMMARY"
       - name: Publier le JAR
         uses: actions/upload-artifact@v4
         with:
           name: app
-          path: target/*.jar
+          path: roombook-api/target/*.jar
       - name: Publier le rapport de couverture
         uses: actions/upload-artifact@v4
         with:
           name: couverture
-          path: target/site/jacoco/
+          path: roombook-api/target/site/jacoco/
   deploy-recette:
     needs: package
     if: github.ref == 'refs/heads/main'
